@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DROP 2026 — Edição Limitada</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,700;0,900;1,300&display=swap" rel="stylesheet">
+  <script src="gsap.min.js"></script>
+  <script src="ScrollTrigger.min.js"></script>
+  <script src="lenis.min.js"></script>
+  <style>
+    /* ─────────────── RESET & BASE ─────────────── */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 16px; }
+
+    body {
+      background: #060606;
+      color: #fff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─────────────── FILM GRAIN ─────────────── */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9988;
+      opacity: .042;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 220px;
+      animation: grain .5s steps(2) infinite;
+    }
+    @keyframes grain {
+      0%,100% { transform: translate(0,0); }
+      25%      { transform: translate(1%,1%); }
+      50%      { transform: translate(-1%,1%); }
+      75%      { transform: translate(-1%,-1%); }
+    }
+
+    /* ─────────────── CURSOR ─────────────── */
+    #cursor-dot {
+      position: fixed;
+      width: 6px; height: 6px;
+      background: #fff;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      will-change: transform;
+    }
+    #cursor-ring {
+      position: fixed;
+      width: 38px; height: 38px;
+      border: 1px solid rgba(255,255,255,.38);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      will-change: transform;
+      transition: width .4s cubic-bezier(.25,.46,.45,.94),
+                  height .4s cubic-bezier(.25,.46,.45,.94),
+                  border-color .3s, opacity .3s;
+    }
+    body.cursor-expand #cursor-ring {
+      width: 64px; height: 64px;
+      border-color: rgba(255,255,255,.75);
+    }
+
+    /* ─────────────── PRELOADER ─────────────── */
+    #preloader {
+      position: fixed; inset: 0;
+      background: #060606;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .pl-h-line {
+      position: absolute;
+      top: 50%;
+      height: 1px;
+      width: 0;
+      background: rgba(255,255,255,.18);
+    }
+    .pl-h-left  { right: 50%; }
+    .pl-h-right { left: 50%; }
+
+    .pl-brand {
+      font-size: clamp(52px, 11vw, 150px);
+      font-weight: 900;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      overflow: hidden;
+      line-height: 1;
+    }
+    .pl-brand span { display: block; transform: translateY(105%); opacity: 0; }
+
+    .pl-tagline {
+      font-size: clamp(9px, 1vw, 12px);
+      letter-spacing: .7em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+      margin-top: 18px;
+      opacity: 0;
+    }
+
+    .pl-progress {
+      position: absolute;
+      bottom: 48px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; align-items: center; gap: 18px;
+    }
+    .pl-bar {
+      width: 190px; height: 1px;
+      background: rgba(255,255,255,.12);
+      overflow: hidden;
+    }
+    .pl-bar-fill { height: 100%; width: 0%; background: rgba(255,255,255,.75); }
+    .pl-pct {
+      font-size: 10px;
+      letter-spacing: .18em;
+      color: rgba(255,255,255,.35);
+      min-width: 36px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ─────────────── HERO ─────────────── */
+    #hero {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+      --accent: #7EB8C9; /* Metropolis default */
+    }
+
+    /* ─── Background image crossfade layers ─── */
+    .hero-bg-layer {
+      position: absolute; inset: 0; z-index: 0;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+    }
+    #hero-bg-b { opacity: 0; }
+
+    /* ─── Ambient colour glow ─── */
+    #hero-color-glow {
+      position: absolute;
+      bottom: 5%; left: 50%;
+      transform: translateX(-50%);
+      width: 70vw; height: 50vh;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: .42;
+      z-index: 1;
+      background-color: rgba(23,45,70,0.9);
+      will-change: background-color;
+    }
+    /* Cinematic vignette */
+    .hero-vignette {
+      position: absolute; inset: 0; z-index: 2;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom, rgba(6,6,6,.88) 0%, transparent 22%),
+        linear-gradient(to top,    rgba(6,6,6,.92) 0%, transparent 32%),
+        radial-gradient(ellipse 120% 100% at 50% 50%, transparent 32%, rgba(6,6,6,.52) 100%);
+    }
+
+    /* ─── Top navigation bar ─── */
+    .hero-topbar {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 40px;
+      opacity: 0;
+    }
+    .hero-brand { display: flex; flex-direction: column; gap: 3px; }
+    .hb-name {
+      font-size: clamp(10px, 1vw, 13px);
+      font-weight: 700;
+      letter-spacing: .32em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .hb-sub {
+      font-size: clamp(7px, .65vw, 9px);
+      letter-spacing: .55em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.38);
+      line-height: 1;
+    }
+    .hero-badge {
+      display: flex; align-items: center; gap: 10px;
+      font-size: clamp(8px, .75vw, 10px);
+      letter-spacing: .52em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.48);
+    }
+    .hb-icon { color: var(--accent); font-size: 14px; line-height: 1; }
+    .hero-corner-btn {
+      width: 46px; height: 46px;
+      border: 1px solid rgba(255,255,255,.22);
+      border-radius: 50%;
+      background: rgba(255,255,255,.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: rgba(255,255,255,.7);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .3s, border-color .3s, color .3s;
+    }
+    .hero-corner-btn:hover {
+      background: rgba(255,255,255,.14);
+      border-color: rgba(255,255,255,.5);
+      color: #fff;
+    }
+
+    /* ─── Left features panel ─── */
+    .hero-features {
+      position: absolute;
+      left: 4%;
+      top: 50%;
+      z-index: 8;
+      display: flex; flex-direction: column;
+      width: min(210px, 17vw);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hf-item {
+      display: flex; align-items: flex-start; gap: 13px;
+      padding: 15px 0;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+    .hf-item:first-child { border-top: 1px solid rgba(255,255,255,.07); }
+    .hf-icon {
+      width: 20px; height: 20px;
+      color: var(--accent);
+      flex-shrink: 0; margin-top: 1px; opacity: .9;
+    }
+    .hf-icon svg { width: 100%; height: 100%; }
+    .hf-text { display: flex; flex-direction: column; gap: 5px; }
+    .hf-title {
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .28em; text-transform: uppercase; line-height: 1;
+    }
+    .hf-desc {
+      font-size: 11px; letter-spacing: .03em;
+      color: rgba(255,255,255,.42); font-weight: 300; line-height: 1.4;
+    }
+
+    /* ─── Right nav arrow ─── */
+    .hero-nav-btn {
+      position: absolute;
+      right: 2.5%; top: 50%;
+      z-index: 8;
+      width: 48px; height: 48px;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 50%;
+      background: rgba(255,255,255,.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255,255,255,.65);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0;
+      transition: background .3s, border-color .3s, color .3s;
+    }
+    .hero-nav-btn:hover {
+      background: rgba(255,255,255,.1);
+      border-color: rgba(255,255,255,.45);
+      color: #fff;
+    }
+
+    /* ─── Single sneaker display ─── */
+    .sneaker-display {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      width: min(68vw, 780px);
+      pointer-events: auto;   /* enable hover */
+      cursor: none;
+      z-index: 4;
+      will-change: transform;
+    }
+    .sneaker-display img {
+      width: 100%;
+      object-fit: contain;
+      display: block;
+      filter: drop-shadow(0 60px 120px rgba(0,0,0,.98))
+              drop-shadow(0 16px 44px rgba(0,0,0,.8))
+              drop-shadow(0 0 90px rgba(80,30,160,.2));
+    }
+
+    /* ─── Sneaker ground shadow ─── */
+    #sneaker-shadow {
+      position: absolute;
+      bottom: 10.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(48vw, 540px);
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0,0,0,0.82) 0%, transparent 70%);
+      filter: blur(16px);
+      pointer-events: none;
+      z-index: 3;
+      will-change: transform, opacity;
+    }
+
+    /* ─── Model selector ─── */
+    .model-selector {
+      position: absolute;
+      bottom: 3%;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: stretch;
+      z-index: 10;
+      background: rgba(4,4,4,.55);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,.1);
+      padding: 5px;
+      gap: 0;
+      opacity: 0;
+    }
+    .ms-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 18px 13px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: rgba(255,255,255,.35);
+      transition: color .3s, background .3s;
+      position: relative;
+      min-width: 104px;
+    }
+    .ms-btn::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 0%; height: 1px;
+      background: #fff;
+      transition: width .38s cubic-bezier(.25,.46,.45,.94);
+    }
+    .ms-btn.active::after { width: 100%; }
+    .ms-btn:hover        { color: rgba(255,255,255,.72); background: rgba(255,255,255,.04); }
+    .ms-btn.active       { color: #fff; background: rgba(255,255,255,.06); }
+
+    .ms-thumb {
+      width: 66px; height: 48px;
+      flex-shrink: 0;
+      transition: transform .3s ease;
+    }
+    .ms-thumb img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 10px rgba(0,0,0,.65));
+      transition: filter .3s;
+    }
+    .ms-btn:hover  .ms-thumb        { transform: translateY(-4px); }
+    .ms-btn.active .ms-thumb img    { filter: drop-shadow(0 4px 16px rgba(255,255,255,.14)) brightness(1.1); }
+
+    .ms-meta {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 3px;
+    }
+    .ms-num {
+      font-size: 8px; letter-spacing: .38em;
+      opacity: .48; font-variant-numeric: tabular-nums; line-height: 1;
+    }
+    .ms-name {
+      font-size: 10px; letter-spacing: .2em;
+      text-transform: uppercase; font-weight: 700; line-height: 1;
+    }
+
+    /* ─── Hero title area ─── */
+    .hero-text {
+      position: absolute;
+      top: 14%; left: 50%;
+      z-index: 5;
+      text-align: center;
+      pointer-events: none;
+      width: min(80vw, 960px);
+    }
+    .hero-title {
+      font-size: clamp(52px, 8.5vw, 120px);
+      font-weight: 900;
+      letter-spacing: -.03em;
+      line-height: .88;
+      text-transform: uppercase;
+    }
+    .hero-title .ht-row { display: block; overflow: hidden; }
+    .hero-title .ht-row span { display: block; opacity: 0; transform: translateY(108%); }
+    /* Gold/accent gradient on LIMITS */
+    .hero-title .ht-gold span {
+      background: linear-gradient(135deg, var(--accent) 0%, rgba(255,255,255,.95) 52%, var(--accent) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero-subtitle {
+      font-size: clamp(8px, .82vw, 11px);
+      letter-spacing: .45em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.36);
+      margin-top: 22px;
+      opacity: 0;
+      white-space: nowrap;
+    }
+    .hero-subtitle em { font-style: normal; color: rgba(255,255,255,.68); }
+
+    .hero-scroll-hint {
+      position: absolute;
+      left: 4%;
+      bottom: 26%;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 12px;
+      opacity: 0; z-index: 5;
+    }
+    .scroll-line {
+      width: 1px; height: 52px;
+      overflow: hidden;
+      background: rgba(255,255,255,.12);
+    }
+    .scroll-line::after {
+      content: '';
+      display: block; width: 100%; height: 100%;
+      background: rgba(255,255,255,.65);
+      transform: translateY(-100%);
+      animation: scrollTick 2s cubic-bezier(.4,0,.6,1) infinite;
+    }
+    @keyframes scrollTick {
+      0%   { transform: translateY(-100%); }
+      45%, 100% { transform: translateY(100%); }
+    }
+
+    /* ─────────────── VIDEO SECTIONS ─────────────── */
+    .video-section {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      padding: 14vh 0;
+    }
+
+    .section-inner {
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .video-section.rev .section-inner { flex-direction: row-reverse; }
+
+    /* giant watermark text */
+    .vs-watermark {
+      position: absolute;
+      font-size: clamp(80px, 19vw, 280px);
+      font-weight: 900;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.022);
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 0;
+      top: 50%; transform: translateY(-50%);
+      line-height: 1;
+    }
+    .video-section:not(.rev) .vs-watermark { left: -1%; }
+    .video-section.rev        .vs-watermark { right: -1%; }
+
+    /* video */
+    .vw {
+      position: relative;
+      width: 58%;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .vw video {
+      width: 100%; height: 72vh;
+      object-fit: cover;
+      display: block;
+      /* No CSS transforms — any scale caused stutter while decoding frames */
+    }
+    .vw::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(6,6,6,.22) 0%, transparent 50%, rgba(6,6,6,.22) 100%);
+      pointer-events: none; z-index: 1;
+    }
+
+    /* video edge gradient — blends into black bg */
+    .video-section:not(.rev) .vw::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(90deg, transparent 75%, #060606 100%);
+      z-index: 2; pointer-events: none;
+    }
+    .video-section.rev .vw::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(270deg, transparent 75%, #060606 100%);
+      z-index: 2; pointer-events: none;
+    }
+
+    /* content */
+    .sc {
+      flex: 1;
+      padding: 0 5vw 0 6.5vw;
+      position: relative; z-index: 2;
+    }
+    .video-section.rev .sc { padding: 0 6.5vw 0 5vw; }
+
+    .s-num {
+      font-size: 10px;
+      letter-spacing: .5em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+      margin-bottom: 30px;
+      opacity: 0; transform: translateY(14px);
+    }
+    .s-title {
+      font-size: clamp(30px, 4.8vw, 76px);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -.025em;
+      text-transform: uppercase;
+      margin-bottom: 30px;
+    }
+    .s-title .tl { display: block; overflow: hidden; }
+    .s-title .tl span { display: block; opacity: 0; transform: translateY(108%); }
+
+    .s-desc {
+      font-size: clamp(13px, 1.1vw, 15px);
+      line-height: 1.9;
+      color: rgba(255,255,255,.45);
+      max-width: 370px;
+      font-weight: 300;
+      opacity: 0; transform: translateY(18px);
+    }
+    .s-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 15px;
+      margin-top: 46px;
+      padding: 13px 30px;
+      border: 1px solid rgba(255,255,255,.18);
+      font-size: 10px;
+      letter-spacing: .35em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.65);
+      text-decoration: none;
+      opacity: 0; transform: translateY(10px);
+      transition: border-color .35s, color .35s, background .35s;
+    }
+    .s-cta:hover {
+      border-color: rgba(255,255,255,.5);
+      color: #fff;
+      background: rgba(255,255,255,.04);
+    }
+    .s-arr {
+      display: inline-block;
+      width: 22px; height: 1px;
+      background: currentColor;
+      position: relative;
+      transition: width .35s ease;
+    }
+    .s-arr::after {
+      content: '';
+      position: absolute;
+      right: -1px; top: -4px;
+      width: 7px; height: 7px;
+      border-right: 1px solid currentColor;
+      border-top: 1px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .s-cta:hover .s-arr { width: 36px; }
+
+    /* section divider */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.065), transparent);
+    }
+
+    /* ─────────────── FINAL CTA ─────────────── */
+    #final-cta {
+      position: relative;
+      height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .final-bg-word {
+      position: absolute;
+      font-size: clamp(90px, 28vw, 440px);
+      font-weight: 900;
+      color: rgba(255,255,255,.025);
+      white-space: nowrap;
+      letter-spacing: -.02em;
+      pointer-events: none; user-select: none;
+    }
+    .final-inner {
+      position: relative; z-index: 2;
+      text-align: center;
+    }
+    .final-eyebrow {
+      font-size: 10px;
+      letter-spacing: .65em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+      margin-bottom: 30px;
+      opacity: 0;
+    }
+    .final-title {
+      font-size: clamp(62px, 12.5vw, 190px);
+      font-weight: 900;
+      letter-spacing: -.03em;
+      line-height: .85;
+      text-transform: uppercase;
+      margin-bottom: 58px;
+    }
+    .final-title .ft { display: block; overflow: hidden; }
+    .final-title .ft span { display: block; opacity: 0; transform: translateY(108%); }
+
+    .final-btn {
+      display: inline-block;
+      padding: 18px 58px;
+      background: #fff;
+      color: #060606;
+      font-size: 11px;
+      letter-spacing: .4em;
+      text-transform: uppercase;
+      font-weight: 700;
+      text-decoration: none;
+      opacity: 0;
+      position: relative;
+      overflow: hidden;
+      transition: color .4s;
+    }
+    .final-btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: #060606;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform .42s cubic-bezier(.25,.46,.45,.94);
+    }
+    .final-btn:hover::before  { transform: scaleX(1); }
+    .final-btn:hover          { color: #fff; }
+    .final-btn > span         { position: relative; z-index: 1; }
+
+    /* ─────────────── FOOTER ─────────────── */
+    footer {
+      padding: 30px 5vw;
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 1px solid rgba(255,255,255,.06);
+    }
+    footer p {
+      font-size: 10px;
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.22);
+    }
+
+    /* ─────────────── MISC ─────────────── */
+    @media (max-width: 768px) {
+      .section-inner, .video-section.rev .section-inner { flex-direction: column; }
+      .vw { width: 100%; }
+      .vw video { height: 55vw; }
+      .sc, .video-section.rev .sc { padding: 6vw 6vw 0; }
+      .sneaker-display { width: 92vw; bottom: 18%; }
+      #sneaker-shadow { width: 72vw; bottom: 16%; }
+      .model-selector { width: 96vw; overflow-x: auto; bottom: 2%; }
+      .ms-btn { min-width: 80px; padding: 8px 10px 10px; }
+      .ms-thumb { width: 50px; height: 36px; }
+      .hero-features { display: none; }
+      .hero-nav-btn { display: none; }
+      .hero-topbar { padding: 18px 20px; }
+      .hero-badge { display: none; }
+      .hero-subtitle { display: none; }
+      .hero-text { top: 18%; width: 90vw; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CURSOR -->
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- PRELOADER -->
+  <div id="preloader" aria-hidden="true">
+    <div class="pl-h-line pl-h-left"></div>
+    <div class="pl-h-line pl-h-right"></div>
+    <div class="pl-brand"><span>DROP</span></div>
+    <p class="pl-tagline">Edição Limitada — 2026</p>
+    <div class="pl-progress">
+      <div class="pl-bar"><div class="pl-bar-fill" id="pl-fill"></div></div>
+      <span class="pl-pct" id="pl-pct">0%</span>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- ══════════════ HERO ══════════════ -->
+    <section id="hero">
+
+      <!-- Background image crossfade layers -->
+      <div class="hero-bg-layer" id="hero-bg-a"></div>
+      <div class="hero-bg-layer" id="hero-bg-b"></div>
+
+      <!-- Ambient glow + vignette -->
+      <div id="hero-color-glow"></div>
+      <div class="hero-vignette"></div>
+
+      <!-- ── Top navigation bar ── -->
+      <header class="hero-topbar">
+        <div class="hero-brand">
+          <span class="hb-name" id="hb-name">METROPOLIS</span>
+          <span class="hb-sub"  id="hb-sub">COLLECTION</span>
+        </div>
+        <div class="hero-badge">
+          <span class="hb-icon" aria-hidden="true">✦</span>
+          <span>EDIÇÃO LIMITADA — 500 PARES</span>
+        </div>
+        <button class="hero-corner-btn" aria-label="Menu">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <circle cx="11" cy="11" r="10" stroke="currentColor" stroke-width="1"/>
+            <path d="M11 6V16M6 11H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </header>
+
+      <!-- ── Left features panel ── -->
+      <aside class="hero-features" id="hero-features">
+        <div class="hf-item">
+          <div class="hf-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C10 5 8 6 6 5.5C8 8 8 11 6 13C9 12 11 13 12 16C13 13 15 12 18 13C16 11 16 8 18 5.5C16 6 14 5 12 2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              <path d="M12 16V22M10 22H14" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="hf-text">
+            <strong class="hf-title">DESIGN</strong>
+            <span class="hf-desc" data-feat="0">Arquitetura urbana</span>
+          </div>
+        </div>
+        <div class="hf-item">
+          <div class="hf-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M3 19H21M5 19L7 9L11 15L12 7L13 15L17 9L19 19" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hf-text">
+            <strong class="hf-title">EXCLUSIVO</strong>
+            <span class="hf-desc" data-feat="1">Apenas 500 pares</span>
+          </div>
+        </div>
+        <div class="hf-item">
+          <div class="hf-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L22 9L12 22L2 9L12 2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+              <line x1="2" y1="9" x2="22" y2="9" stroke="currentColor" stroke-width="1.3"/>
+              <path d="M7 9L12 2L17 9" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hf-text">
+            <strong class="hf-title">PREMIUM</strong>
+            <span class="hf-desc" data-feat="2">Fibra de carbono</span>
+          </div>
+        </div>
+        <div class="hf-item">
+          <div class="hf-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L4 6V12C4 16.4 7.4 20.5 12 22C16.6 20.5 20 16.4 20 12V6L12 2Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="hf-text">
+            <strong class="hf-title">CONFORTO</strong>
+            <span class="hf-desc" data-feat="3">Engineered performance</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ── Hero title ── -->
+      <div class="hero-text">
+        <h1 class="hero-title">
+          <span class="ht-row"><span>BEYOND</span></span>
+          <span class="ht-row ht-gold"><span>LIMITS</span></span>
+        </h1>
+        <p class="hero-subtitle">EXCLUSIVIDADE QUE <em>TE MOVE</em>. ESTILO QUE <em>TE DEFINE</em>.</p>
+      </div>
+
+      <!-- ── Right navigation arrow ── -->
+      <button class="hero-nav-btn" id="hero-nav-btn" aria-label="Próximo modelo">
+        <svg width="14" height="22" viewBox="0 0 14 22" fill="none">
+          <path d="M2 2L12 11L2 20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- Ground shadow + sneaker -->
+      <div id="sneaker-shadow"></div>
+      <div class="sneaker-display" id="sneaker-display">
+        <img src="tenis3_telainicial.png" id="active-sneaker" alt="Tênis em destaque">
+      </div>
+
+      <!-- ── Model switcher ── -->
+      <nav class="model-selector" id="model-selector" aria-label="Selecionar modelo">
+        <button class="ms-btn" data-index="0">
+          <div class="ms-thumb"><img src="tenis1_telainicial.png" alt=""></div>
+          <div class="ms-meta"><span class="ms-num">01</span><span class="ms-name">Venetia</span></div>
+        </button>
+        <button class="ms-btn" data-index="1">
+          <div class="ms-thumb"><img src="tenis2_telainicial.png" alt=""></div>
+          <div class="ms-meta"><span class="ms-num">02</span><span class="ms-name">Paris</span></div>
+        </button>
+        <button class="ms-btn active" data-index="2">
+          <div class="ms-thumb"><img src="tenis3_telainicial.png" alt=""></div>
+          <div class="ms-meta"><span class="ms-num">03</span><span class="ms-name">Metropolis</span></div>
+        </button>
+        <button class="ms-btn" data-index="3">
+          <div class="ms-thumb"><img src="tenis4_telainicial.png" alt=""></div>
+          <div class="ms-meta"><span class="ms-num">04</span><span class="ms-name">Serengeti</span></div>
+        </button>
+        <button class="ms-btn" data-index="4">
+          <div class="ms-thumb"><img src="tenis5_telainicial.png" alt=""></div>
+          <div class="ms-meta"><span class="ms-num">05</span><span class="ms-name">Limited</span></div>
+        </button>
+      </nav>
+
+      <!-- Scroll indicator -->
+      <div class="hero-scroll-hint" aria-label="Role para explorar">
+        <div class="scroll-line"></div>
+      </div>
+    </section>
+
+    <!-- ══════════════ VS 1 — DESIGN ══════════════ -->
+    <section class="video-section" id="vs1">
+      <div class="vs-watermark">DESIGN</div>
+      <div class="section-inner">
+        <div class="vw" data-clip="ltr">
+          <video src="video1.mp4" muted playsinline preload="metadata" loop></video>
+        </div>
+        <div class="sc">
+          <p class="s-num">01 — Conceito</p>
+          <h2 class="s-title">
+            <span class="tl"><span>DESIGN</span></span>
+            <span class="tl"><span>SEM</span></span>
+            <span class="tl"><span>LIMITES</span></span>
+          </h2>
+          <p class="s-desc">Cada detalhe foi meticulosamente concebido para transcender o ordinário. Um tênis que redefine os padrões da moda urbana com precisão cirúrgica e estética incomparável.</p>
+          <a href="#" class="s-cta">Explorar Design <span class="s-arr"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════ VS 2 — CRAFT (rev) ══════════════ -->
+    <section class="video-section rev" id="vs2">
+      <div class="vs-watermark">CRAFT</div>
+      <div class="section-inner">
+        <div class="vw" data-clip="rtl">
+          <video src="video2.mp4" muted playsinline preload="metadata" loop></video>
+        </div>
+        <div class="sc">
+          <p class="s-num">02 — Artesanato</p>
+          <h2 class="s-title">
+            <span class="tl"><span>FEITO COM</span></span>
+            <span class="tl"><span>PROPÓSITO</span></span>
+          </h2>
+          <p class="s-desc">Materiais premium selecionados à mão. Uma fusão entre tecnologia de ponta e tradição artesanal que resulta em algo verdadeiramente singular e duradouro.</p>
+          <a href="#" class="s-cta">Descobrir Materiais <span class="s-arr"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════ VS 3 — SPEED ══════════════ -->
+    <section class="video-section" id="vs3">
+      <div class="vs-watermark">SPEED</div>
+      <div class="section-inner">
+        <div class="vw" data-clip="ltr">
+          <video src="video3.mp4" muted playsinline preload="metadata" loop></video>
+        </div>
+        <div class="sc">
+          <p class="s-num">03 — Performance</p>
+          <h2 class="s-title">
+            <span class="tl"><span>BUILT</span></span>
+            <span class="tl"><span>FOR</span></span>
+            <span class="tl"><span>SPEED</span></span>
+          </h2>
+          <p class="s-desc">Tecnologia avançada de amortecimento que impulsiona cada passo. Engineered para atletas que recusam o mediano e exigem o extraordinário em cada movimento.</p>
+          <a href="#" class="s-cta">Ver Tecnologia <span class="s-arr"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════ VS 4 — CULTURE (rev) ══════════════ -->
+    <section class="video-section rev" id="vs4">
+      <div class="vs-watermark">CULTURE</div>
+      <div class="section-inner">
+        <div class="vw" data-clip="rtl">
+          <video src="video4.mp4" muted playsinline preload="metadata" loop></video>
+        </div>
+        <div class="sc">
+          <p class="s-num">04 — Cultura</p>
+          <h2 class="s-title">
+            <span class="tl"><span>ÍCONE DA</span></span>
+            <span class="tl"><span>CULTURA</span></span>
+          </h2>
+          <p class="s-desc">Mais do que um tênis — é um manifesto. Um símbolo da nova geração que fala através do estilo e quebra as convenções com elegância e atitude inigualável.</p>
+          <a href="#" class="s-cta">Nossa História <span class="s-arr"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ══════════════ VS 5 — DROP ══════════════ -->
+    <section class="video-section" id="vs5">
+      <div class="vs-watermark">DROP</div>
+      <div class="section-inner">
+        <div class="vw" data-clip="ltr">
+          <video src="video5.mp4" muted playsinline preload="metadata" loop></video>
+        </div>
+        <div class="sc">
+          <p class="s-num">05 — Exclusividade</p>
+          <h2 class="s-title">
+            <span class="tl"><span>APENAS</span></span>
+            <span class="tl"><span>UM</span></span>
+            <span class="tl"><span>DROP</span></span>
+          </h2>
+          <p class="s-desc">500 pares. Uma janela de 48 horas. Quando esgota, esgota. Esta é sua única chance de possuir um pedaço da história do streetwear contemporâneo.</p>
+          <a href="#" class="s-cta">Garantir o Meu <span class="s-arr"></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ FINAL CTA ══════════════ -->
+    <section id="final-cta">
+      <div class="final-bg-word">DROP</div>
+      <div class="final-inner">
+        <p class="final-eyebrow">Disponível por tempo limitado</p>
+        <h2 class="final-title">
+          <span class="ft"><span>GET</span></span>
+          <span class="ft"><span>YOURS</span></span>
+        </h2>
+        <a href="#" class="final-btn"><span>Comprar Agora</span></a>
+      </div>
+    </section>
+
+    <footer>
+      <p>&copy; 2026 Drop — Todos os direitos reservados</p>
+      <p>Edição Limitada — 500 Pares</p>
+    </footer>
+
+  </main>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+
+    // ─── LENIS ─────────────────────────────────────────────
+    const lenis = new Lenis({
+      duration: 1.45,
+      easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(time => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    // ─── CURSOR ────────────────────────────────────────────
+    const dot  = document.getElementById('cursor-dot');
+    const ring = document.getElementById('cursor-ring');
+    gsap.set([dot, ring], { xPercent: -50, yPercent: -50 });
+
+    const ringX = gsap.quickTo(ring, 'x', { duration: 0.52, ease: 'power2.out' });
+    const ringY = gsap.quickTo(ring, 'y', { duration: 0.52, ease: 'power2.out' });
+
+    window.addEventListener('mousemove', e => {
+      gsap.set(dot, { x: e.clientX, y: e.clientY });
+      ringX(e.clientX);
+      ringY(e.clientY);
+    });
+
+    document.querySelectorAll('a, button, video, .sneaker').forEach(el => {
+      el.addEventListener('mouseenter', () => document.body.classList.add('cursor-expand'));
+      el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-expand'));
+    });
+
+    // ─── PRELOADER ─────────────────────────────────────────
+    function runPreloader(onDone) {
+      const fill = document.getElementById('pl-fill');
+      const pct  = document.getElementById('pl-pct');
+
+      const tl = gsap.timeline();
+
+      tl.to(['.pl-h-left', '.pl-h-right'], {
+        width: '50%', duration: .72, ease: 'power2.inOut',
+      });
+      tl.to('.pl-brand span', {
+        y: 0, opacity: 1, duration: .85, ease: 'power3.out',
+      }, '-=.2');
+      tl.to('.pl-tagline', {
+        opacity: 1, duration: .5, ease: 'power2.out',
+      }, '-=.45');
+
+      // Progress animation
+      const proxy = { v: 0 };
+      tl.to(proxy, {
+        v: 100,
+        duration: 2.2,
+        ease: 'power1.inOut',
+        delay: .3,
+        onUpdate() {
+          const n = Math.round(proxy.v);
+          fill.style.width = n + '%';
+          pct.textContent  = n + '%';
+        },
+        onComplete() {
+          setTimeout(() => {
+            gsap.to('#preloader', {
+              opacity: 0,
+              scale: 1.04,
+              duration: .75,
+              ease: 'power2.inOut',
+              onComplete: () => {
+                document.getElementById('preloader').style.display = 'none';
+                onDone();
+              },
+            });
+          }, 400);
+        },
+      }, '-=.5');
+    }
+
+    // ─── HERO INTRO ────────────────────────────────────────
+    const MODELS = [
+      {
+        src: 'tenis1_telainicial.png', name: 'Venetia',
+        collection: 'VENETIA', collectionSub: 'COLLECTION',
+        bgImage: 'bg_venetia.jpg.png',
+        accent: '#C0392B',
+        glow: 'rgba(100,12,18,0.85)',
+        features: ['Inspirado em Florença', 'Apenas 500 pares', 'Couro florentino', 'Feito para perdurar'],
+      },
+      {
+        src: 'tenis2_telainicial.png', name: 'Paris',
+        collection: 'PARIS', collectionSub: 'COLLECTION',
+        bgImage: 'bg_paris.jpg.png',
+        accent: '#C8A96E',
+        glow: 'rgba(12,28,70,0.85)',
+        features: ['Inspirado em Paris', 'Apenas 500 pares', 'Materiais selecionados', 'Feito para ir além'],
+      },
+      {
+        src: 'tenis3_telainicial.png', name: 'Metropolis',
+        collection: 'METROPOLIS', collectionSub: 'COLLECTION',
+        bgImage: 'bg_metropolis.jpg.png',
+        accent: '#7EB8C9',
+        glow: 'rgba(18,38,65,0.85)',
+        features: ['Arquitetura urbana', 'Apenas 500 pares', 'Fibra de carbono', 'Engineered performance'],
+      },
+      {
+        src: 'tenis4_telainicial.png', name: 'Serengeti',
+        collection: 'SERENGETI', collectionSub: 'COLLECTION',
+        bgImage: 'bg_serengeti.jpg.png',
+        accent: '#D4874A',
+        glow: 'rgba(85,36,5,0.85)',
+        features: ['Inspirado na savana', 'Apenas 500 pares', 'Couro natural', 'Feito para explorar'],
+      },
+      {
+        src: 'tenis5_telainicial.png', name: 'Limited',
+        collection: 'LIMITED', collectionSub: 'EDITION',
+        bgImage: 'bg_limited.jpg.png',
+        accent: '#D4C5A4',
+        glow: 'rgba(45,30,20,0.85)',
+        features: ['Minimalismo eterno', 'Apenas 500 pares', 'Seda e cashmere', 'Arte que se veste'],
+      },
+    ];
+    let currentModel = 2;
+    let isTransitioning = false;
+    let bgFront = 'a'; // which hero-bg-layer is currently visible
+
+    function setHeroModel(index, instant) {
+      const m   = MODELS[index];
+      const dur = instant ? 0 : 0.85;
+
+      // ① CSS accent variable → drives glow icon & feature icons & gold LIMITS gradient
+      document.getElementById('hero').style.setProperty('--accent', m.accent);
+
+      // ② Crossfade background images
+      const back    = bgFront === 'a' ? 'b' : 'a';
+      const frontEl = document.getElementById('hero-bg-' + bgFront);
+      const backEl  = document.getElementById('hero-bg-' + back);
+      if (instant) {
+        frontEl.style.backgroundImage = `url(${m.bgImage})`;
+        gsap.set(frontEl, { opacity: 1 });
+        gsap.set(backEl,  { opacity: 0 });
+      } else {
+        backEl.style.backgroundImage = `url(${m.bgImage})`;
+        gsap.to(backEl,  { opacity: 1, duration: dur, ease: 'power2.inOut' });
+        gsap.to(frontEl, { opacity: 0, duration: dur, ease: 'power2.inOut' });
+        bgFront = back;
+      }
+
+      // ③ Ambient glow colour
+      gsap.to('#hero-color-glow', { backgroundColor: m.glow, duration: dur, ease: 'power2.inOut' });
+
+      // ④ Brand name (top-left)
+      document.getElementById('hb-name').textContent = m.collection;
+      document.getElementById('hb-sub').textContent  = m.collectionSub;
+
+      // ⑤ Feature descriptions
+      document.querySelectorAll('.hf-desc').forEach((el, i) => {
+        el.textContent = m.features[i] || '';
+      });
+    }
+
+    function initHero() {
+      // Set initial model (Metropolis)
+      setHeroModel(2, true);
+
+      // Centre elements that use left:50% without CSS transform (avoids GSAP conflict)
+      gsap.set('#sneaker-display', { xPercent: -50 });
+      gsap.set('.hero-text',       { xPercent: -50 });
+      gsap.set('#hero-features',   { yPercent: -50 });
+      gsap.set('#hero-nav-btn',    { yPercent: -50 });
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      // ── Top bar slides down
+      tl.fromTo('.hero-topbar',
+        { y: -24, opacity: 0 },
+        { y: 0,   opacity: 1, duration: .7, ease: 'power2.out' },
+        0
+      );
+
+      // ── Glow blooms
+      tl.fromTo('#hero-color-glow',
+        { opacity: 0, scale: .4 },
+        { opacity: .42, scale: 1, duration: 2, ease: 'power2.out' },
+        0
+      );
+
+      // ── Title rows reveal
+      tl.to('.hero-title .ht-row span', {
+        y: '0%', opacity: 1,
+        duration: 1.05, stagger: .14, ease: 'power4.out',
+      }, .4);
+
+      // ── Subtitle fades in
+      tl.to('.hero-subtitle', { opacity: 1, duration: .6 }, 1.1);
+
+      // ── Sneaker rises from below
+      tl.fromTo('#sneaker-display',
+        { y: 200, opacity: 0, scale: .75 },
+        { y: 0, opacity: 1, scale: 1, duration: 1.45, ease: 'power3.out' },
+        .65
+      );
+
+      // ── Features panel slides in from left
+      tl.fromTo('#hero-features',
+        { x: -28, opacity: 0 },
+        { x: 0, opacity: 1, duration: .8, ease: 'power2.out' },
+        .5
+      );
+
+      // ── Right nav arrow fades in
+      tl.fromTo('#hero-nav-btn',
+        { x: 20, opacity: 0 },
+        { x: 0, opacity: 1, duration: .6, ease: 'power2.out' },
+        1.1
+      );
+
+      // ── Model selector glides up
+      tl.fromTo('#model-selector',
+        { y: 30, opacity: 0 },
+        { y: 0, opacity: 1, duration: .72 },
+        1.2
+      );
+
+      // ── Scroll hint
+      tl.to('.hero-scroll-hint', { opacity: 1, duration: .55 }, 1.85);
+
+      // ── Begin floating
+      tl.call(startFloating, null, 1.45);
+    }
+
+    function startFloating() {
+      const d      = document.getElementById('sneaker-display');
+      const shadow = document.getElementById('sneaker-shadow');
+      gsap.killTweensOf(d);
+      gsap.killTweensOf(shadow);
+
+      // Sneaker bobs up and down
+      gsap.to(d, { y: -28, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+      gsap.fromTo(d,
+        { rotation: -2.4 },
+        { rotation: 2.4, duration: 5.5, ease: 'sine.inOut', yoyo: true, repeat: -1 }
+      );
+
+      // Shadow contracts & fades as sneaker rises, expands & darkens as it falls
+      gsap.fromTo(shadow,
+        { scaleX: 1,    opacity: 0.80 },
+        { scaleX: 0.52, opacity: 0.22, duration: 3.4, ease: 'sine.inOut', yoyo: true, repeat: -1 }
+      );
+    }
+
+    function switchModel(index) {
+      if (index === currentModel || isTransitioning) return;
+      isTransitioning = true;
+      const dir = index > currentModel ? 1 : -1;
+      const display = document.getElementById('sneaker-display');
+      const img     = document.getElementById('active-sneaker');
+
+      // Model transition starts immediately (bg + accent + features)
+      setHeroModel(index);
+
+      gsap.killTweensOf(display);
+      gsap.to(display, {
+        x: -dir * 90, opacity: 0, scale: .84, rotation: dir * -7,
+        duration: .26, ease: 'power2.in',
+        onComplete() {
+          img.src = MODELS[index].src;
+          currentModel = index;
+          gsap.set(display, { x: dir * 90, scale: .84, rotation: dir * 7 });
+          gsap.to(display, {
+            x: 0, opacity: 1, scale: 1, rotation: 0,
+            duration: .46, ease: 'power3.out',
+            onComplete() { isTransitioning = false; startFloating(); }
+          });
+        }
+      });
+      document.querySelectorAll('.ms-btn').forEach((b, i) =>
+        b.classList.toggle('active', i === index)
+      );
+    }
+
+    function initModelSelector() {
+      document.querySelectorAll('.ms-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchModel(+btn.dataset.index));
+        btn.addEventListener('mouseenter', () => document.body.classList.add('cursor-expand'));
+        btn.addEventListener('mouseleave', () => document.body.classList.remove('cursor-expand'));
+      });
+      // Right arrow → cycles to next model
+      document.getElementById('hero-nav-btn').addEventListener('click', () => {
+        const next = (currentModel + 1) % MODELS.length;
+        switchModel(next);
+      });
+      document.getElementById('hero-nav-btn').addEventListener('mouseenter', () =>
+        document.body.classList.add('cursor-expand'));
+      document.getElementById('hero-nav-btn').addEventListener('mouseleave', () =>
+        document.body.classList.remove('cursor-expand'));
+    }
+
+    // ─── HERO SCROLL PARALLAX ──────────────────────────────
+    // All scrub animations use fromTo with explicit "from" values so
+    // scrolling back to top correctly restores every element.
+    function initHeroParallax() {
+      gsap.fromTo('#hero-color-glow',
+        { opacity: .42, scale: 1 },
+        { opacity: 0, scale: .6, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '70% top', scrub: 1.4 } }
+      );
+      gsap.fromTo('#sneaker-display',
+        { y: '0%', opacity: 1 },
+        { y: '40%', opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: 1.1 } }
+      );
+      gsap.fromTo('#model-selector',
+        { y: '0%', opacity: 1 },
+        { y: '18%', opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '65% top', scrub: 1 } }
+      );
+      gsap.fromTo('.hero-text',
+        { y: '0%', opacity: 1 },
+        { y: '-12%', opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '55% top', scrub: 1 } }
+      );
+      gsap.fromTo('.hero-topbar',
+        { y: '0%', opacity: 1 },
+        { y: '-100%', opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '40% top', scrub: 1 } }
+      );
+      gsap.fromTo('#hero-features',
+        { x: 0, opacity: 1 },
+        { x: -30, opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '45% top', scrub: 1 } }
+      );
+      gsap.fromTo('#hero-nav-btn',
+        { opacity: 1 },
+        { opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '35% top', scrub: 1 } }
+      );
+      gsap.fromTo('.hero-scroll-hint',
+        { opacity: 1 },
+        { opacity: 0, ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: '30% top', scrub: 1 } }
+      );
+    }
+
+    // ─── SNEAKER HOVER ZOOM ────────────────────────────────
+    function initSneakerHover() {
+      const display = document.getElementById('sneaker-display');
+
+      display.addEventListener('mouseenter', () => {
+        document.body.classList.add('cursor-expand');
+        gsap.to(display, {
+          scale: 1.07,
+          duration: 0.55,
+          ease: 'power2.out',
+        });
+      });
+
+      display.addEventListener('mouseleave', () => {
+        document.body.classList.remove('cursor-expand');
+        gsap.to(display, {
+          scale: 1,
+          duration: 0.75,
+          ease: 'power3.out',
+          overwrite: 'auto',
+        });
+      });
+    }
+
+    // ─── VIDEO SECTIONS ────────────────────────────────────
+    function initVideoSections() {
+      document.querySelectorAll('.video-section').forEach(section => {
+        const isRev     = section.classList.contains('rev');
+        const vwEl      = section.querySelector('.vw');
+        const vid       = section.querySelector('video');
+        const numEl     = section.querySelector('.s-num');
+        const titleSpns = section.querySelectorAll('.s-title .tl span');
+        const descEl    = section.querySelector('.s-desc');
+        const ctaEl     = section.querySelector('.s-cta');
+        const watermark = section.querySelector('.vs-watermark');
+
+        const clipHide = isRev ? 'inset(0 0% 0 100%)' : 'inset(0 100% 0 0%)';
+        const clipShow = 'inset(0 0% 0 0%)';
+
+        // Safe play — handles the Promise browsers return, avoids uncaught rejections
+        const safePlay = () => { const p = vid.play(); if (p) p.catch(() => {}); };
+
+        // ── Entry animation (fires once) ──────────────────────────
+        gsap.timeline({
+          scrollTrigger: { trigger: section, start: 'top 72%', once: true },
+        })
+        .fromTo(vwEl,
+          { clipPath: clipHide },
+          { clipPath: clipShow, duration: 1.35, ease: 'power3.inOut',
+            // Remove clip-path after reveal so the compositing layer is freed
+            onComplete: () => { vwEl.style.clipPath = 'none'; vwEl.style.overflow = 'hidden'; }
+          }
+        )
+        .fromTo(numEl,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: .55, ease: 'power2.out' }, '-=.65'
+        )
+        .fromTo(titleSpns,
+          { opacity: 0, y: '106%' },
+          { opacity: 1, y: '0%', duration: .95, stagger: .1, ease: 'power4.out' }, '-=.48'
+        )
+        .fromTo(descEl,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: .62, ease: 'power2.out' }, '-=.52'
+        )
+        .fromTo(ctaEl,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: .5, ease: 'power2.out' }, '-=.38'
+        );
+
+        // ── Watermark parallax ────────────────────────────────────
+        if (watermark) {
+          gsap.fromTo(watermark,
+            { x: isRev ? '4%' : '-4%' },
+            { x: isRev ? '-4%' : '4%', ease: 'none',
+              scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 2.2 }
+            }
+          );
+        }
+
+        // ── Reliable play / pause ─────────────────────────────────
+        // All 4 callbacks + generous thresholds so slow scrollers don't miss triggers
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top 95%',
+          end: 'bottom 5%',
+          onEnter:     safePlay,
+          onLeave:     () => vid.pause(),
+          onEnterBack: safePlay,
+          onLeaveBack: () => vid.pause(),
+        });
+      });
+    }
+
+    // ─── FINAL CTA ─────────────────────────────────────────
+    function initFinalCTA() {
+      // Watermark text slow parallax
+      gsap.fromTo('.final-bg-word',
+        { y: '-8%' },
+        {
+          y: '8%', ease: 'none',
+          scrollTrigger: {
+            trigger: '#final-cta', start: 'top bottom', end: 'bottom top', scrub: 1.8,
+          },
+        }
+      );
+
+      const tl = gsap.timeline({
+        scrollTrigger: { trigger: '#final-cta', start: 'top 65%', once: true },
+      });
+      tl.to('.final-eyebrow',         { opacity: 1, duration: .55, ease: 'power2.out' })
+        .to('.final-title .ft span',  { y: '0%', opacity: 1, duration: 1.05, stagger: .13, ease: 'power4.out' }, '-=.2')
+        .to('.final-btn',             { opacity: 1, duration: .5, ease: 'power2.out' }, '-=.3');
+    }
+
+    // ─── BOOTSTRAP ─────────────────────────────────────────
+    runPreloader(() => {
+      initHero();
+      initHeroParallax();
+      initModelSelector();
+      initSneakerHover();
+      initVideoSections();
+      initFinalCTA();
+      // Let the browser paint before recalculating scroll positions
+      requestAnimationFrame(() => requestAnimationFrame(() => ScrollTrigger.refresh()));
+    });
+  </script>
+</body>
+</html>
